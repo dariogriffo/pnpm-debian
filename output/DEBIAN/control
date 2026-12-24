@@ -1,0 +1,25 @@
+Source: pnpm
+Section: devel
+Priority: optional
+Maintainer: Dario Griffo <dariogriffo@gmail.com>
+Homepage: https://pnpm.io
+Package: pnpm
+Version: pnpm_VERSION-BUILD_VERSION~griffo
+Architecture: SUPPORTED_ARCHITECTURES
+Depends: libc6 (>= LIBC_MIN), libgcc-s1
+Suggests: nodejs, git
+Description: fast, disk space efficient package manager for Node.js
+ pnpm installs JavaScript packages into a single content-addressable store
+ on disk and hard-links them into each project, so a package version is kept
+ once however many projects use it. It is strict about undeclared
+ dependencies, has first-class workspaces (monorepos), and reads and writes
+ its own pnpm-lock.yaml.
+ .
+ This is the standalone pnpm executable: it does not need Node.js to install
+ packages, though running your project's scripts still needs node. The
+ commands are pnpm and pn, plus pnpx and pnx for `pnpm dlx`. Shell
+ completions for bash, fish and zsh are included.
+ .
+ Updates come through apt: the daily "update available" notice is off by
+ default, and `pnpm self-update` (or `pnpm setup`) would install a separate,
+ user-local pnpm instead of updating this one.

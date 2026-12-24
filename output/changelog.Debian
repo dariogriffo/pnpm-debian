@@ -1,0 +1,7 @@
+pnpm (FULL_VERSION) stable; urgency=low
+
+  * Standalone pnpm executable (no Node.js needed) from the upstream GitHub
+    release, packaged for Debian and Ubuntu.
+
+  The complete upstream changelog lives at
+  https://github.com/pnpm/pnpm/releases

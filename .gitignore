@@ -1,0 +1,19 @@
+# .deb Packages
+*.deb
+
+# Source packages
+*.dsc
+*.orig.tar.gz
+*.debian.tar.xz
+
+# Downloaded / extracted upstream release artifacts
+pnpm-linux-*/
+pnpm-linux-*.tar.gz
+pnpm-completions/
+/usr/
+/DEBIAN/
+/t/
+.pnpm_release_name
+
+.idea/*
+.DS_Store

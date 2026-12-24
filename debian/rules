@@ -1,0 +1,73 @@
+#!/usr/bin/make -f
+DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
+PNPM_VERSION := $(shell dpkg-parsechangelog -S Version | sed 's/[-~].*//')
+
+# glibc floor of upstream's binaries (highest GLIBC_ symbol version they need,
+# see build_debian.sh); they link only glibc and libgcc_s.
+ifeq ($(DEB_HOST_ARCH),riscv64)
+PNPM_DEPENDS := libc6 (>= 2.27)
+else ifeq ($(DEB_HOST_ARCH),loong64)
+PNPM_DEPENDS := libc6 (>= 2.36)
+else
+PNPM_DEPENDS := libc6 (>= 2.18)
+endif
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+override_dh_auto_build:
+	@arch="$(DEB_HOST_ARCH)"; \
+	case "$$arch" in \
+		amd64)   PNPM_RELEASE="pnpm-linux-x64" ;; \
+		arm64)   PNPM_RELEASE="pnpm-linux-arm64" ;; \
+		riscv64) PNPM_RELEASE="pnpm-linux-riscv64" ;; \
+		ppc64el) PNPM_RELEASE="pnpm-linux-ppc64" ;; \
+		s390x)   PNPM_RELEASE="pnpm-linux-s390x" ;; \
+		loong64) PNPM_RELEASE="pnpm-linux-loong64" ;; \
+		*) echo "Unsupported architecture: $$arch"; exit 1 ;; \
+	esac; \
+	echo "Downloading $$PNPM_RELEASE for $(PNPM_VERSION)..."; \
+	wget -q "https://github.com/pnpm/pnpm/releases/download/v$(PNPM_VERSION)/$$PNPM_RELEASE.tar.gz"; \
+	mkdir -p "$$PNPM_RELEASE"; \
+	tar -xzf "$$PNPM_RELEASE.tar.gz" -C "$$PNPM_RELEASE"; \
+	rm -f "$$PNPM_RELEASE.tar.gz"; \
+	[ -f "$$PNPM_RELEASE/pnpm" ] && [ -f "$$PNPM_RELEASE/dist/node-gyp-bin/node-gyp" ] || { echo "Unexpected tarball layout in $$PNPM_RELEASE"; exit 1; }; \
+	mkdir -p pnpm-completions; \
+	"$$PNPM_RELEASE/pnpm" completion bash > pnpm-completions/pnpm.bash; \
+	"$$PNPM_RELEASE/pnpm" completion fish > pnpm-completions/pnpm.fish; \
+	{ "$$PNPM_RELEASE/pnpm" completion zsh; echo '_pnpm_completion "$$@"'; } > pnpm-completions/_pnpm; \
+	echo "$$PNPM_RELEASE" > .pnpm_release_name
+
+override_dh_auto_install:
+	@PNPM_RELEASE=$$(cat .pnpm_release_name); \
+	install -D -m 755 "$$PNPM_RELEASE/pnpm" debian/pnpm/usr/lib/pnpm/pnpm; \
+	cp -r "$$PNPM_RELEASE/dist" debian/pnpm/usr/lib/pnpm/dist; \
+	install -D -m 755 debian/pnpm.sh debian/pnpm/usr/bin/pnpm; \
+	install -D -m 755 debian/pnpx.sh debian/pnpm/usr/bin/pnpx; \
+	ln -s pnpm debian/pnpm/usr/bin/pn; \
+	ln -s pnpx debian/pnpm/usr/bin/pnx; \
+	install -D -m 644 pnpm-completions/pnpm.bash debian/pnpm/usr/share/bash-completion/completions/pnpm; \
+	ln -s pnpm debian/pnpm/usr/share/bash-completion/completions/pn; \
+	install -D -m 644 pnpm-completions/pnpm.fish debian/pnpm/usr/share/fish/vendor_completions.d/pnpm.fish; \
+	ln -s pnpm.fish debian/pnpm/usr/share/fish/vendor_completions.d/pn.fish; \
+	install -D -m 644 pnpm-completions/_pnpm debian/pnpm/usr/share/zsh/vendor-completions/_pnpm
+
+override_dh_auto_test:
+
+override_dh_auto_clean:
+	@if [ -f .pnpm_release_name ]; then \
+		rm -rf "$$(cat .pnpm_release_name)" .pnpm_release_name || true; \
+	fi; \
+	rm -rf pnpm-completions
+
+override_dh_gencontrol:
+	dh_gencontrol -- -Vpnpm:Depends="$(PNPM_DEPENDS)"
+
+# Prebuilt upstream binary: keep it as shipped
+override_dh_strip:
+
+override_dh_dwz:
+
+override_dh_shlibdeps:
